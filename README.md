@@ -1,7 +1,15 @@
 # Wheel-Leg Climber — 四足麦轮复合攀爬底盘
 
 四足独立摆角 + 麦克纳姆轮 + 履带辅助的复合移动底盘。 <BR>
-**核心任务** ：遥控器调整状态，通过简单的操作爬上20cm+15cm两级台阶。
+**核心任务** ：遥控器调整状态，通过简单的操作爬上两级台阶。
+
+## 快速开始
+
+1. 拷贝参数模板：`cp firmware/Control/robot_config_template.h firmware/Control/robot_config.h`
+2. 填入你的机器人实际参数（几何尺寸、PID 增益、角度限位等）
+3. 编译：`scons -j10`
+
+> `robot_config.h` 已被 `.gitignore` 排除，不会提交到仓库。
 
 
 ---

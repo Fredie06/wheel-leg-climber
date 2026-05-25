@@ -1,6 +1,8 @@
 /**
  * @file    Joint_Ctrl.c
  * @brief   关节电机控制模块（50Hz, CAN2, DM4340 MIT模式）
+ *
+ * 参数配置：见 Control/robot_config_template.h → robot_config.h
  */
 #include <firmament.h>
 #include "hal/can/can.h"
@@ -9,21 +11,13 @@
 #include "Joint_Ctrl.h"
 #include "Climb_Ctrl.h"
 #include "Attitude_Balance.h"
+#include "../robot_config.h"
 #include <math.h>
 
 /* forward prototype for ramp helper to avoid implicit declaration */
 static float joint_ramp_step(float cur, float tgt, float max_step);
 
-#define RAMP_MAX_STEP  1.5f    /* 每 tick 最大步进角度(°) */
 #define CLAMP(v,lo,hi) ((v)<(lo)?(lo):(v)>(hi)?(hi):(v))
-#define RESCUE_TRIGGER  -70.0f  /* pitch < 此值触发自救 */
-#define RESCUE_DEBOUNCE 5       /* 去抖计数 (50Hz * 5 = 100ms) */
-
-/* TODO: 临时 T_FF 前馈力矩 (Nm)，装车后重新标定 */
-#define T_FF_J1   3.425f
-#define T_FF_J2  -1.84f
-#define T_FF_J3   2.7f
-#define T_FF_J4  -3.515f
 
 static rt_device_t          can_dev                = RT_NULL;
 static rt_thread_t          joint_thread           = RT_NULL;
@@ -31,7 +25,10 @@ static rt_mutex_t           joint_mutex            = RT_NULL;
 static rt_sem_t             tick_sem               = RT_NULL;
 static rt_timer_t           tick_timer             = RT_NULL;
 
-static Joint_Angle_t        joint_default_target   = {-45.0f, -135.0f,-135.0f,-45.0f};
+static Joint_Angle_t        joint_default_target   = {
+    ROBOT_J1_DEFAULT_ANGLE, ROBOT_J2_DEFAULT_ANGLE,
+    ROBOT_J3_DEFAULT_ANGLE, ROBOT_J4_DEFAULT_ANGLE
+};
 
 static Joint_Angle_t        joint_cmd;                       /* ramp 后的缓变指令 */
 static uint8_t              joint_cmd_init         = 0;      /* 首次初始化为实际角度 */
@@ -40,7 +37,7 @@ static uint8_t              joint_init_delay       = 0;      /* 上电等 CAN �
 static uint8_t              joint_mode             = JOINT_MODE_NORMAL;
 static float                joint_height_offset    = 0.0f;
 
-static uint8_t rescue_state = 0;  /* 0=空闲, 1=收前腿至-180°, 2=撑前腿回-45° */
+static uint8_t rescue_state = 0;  /* 0=空闲, 1=收前腿, 2=撑前腿回默认角度 */
 static uint8_t rescue_db    = 0;
 
 static Joint_Angle_t        joint_actual_deg;
@@ -79,7 +76,7 @@ static void Joint_Ctrl_Entry(void* parameter)
         rt_mutex_release(joint_mutex);
 
         if (joint_cmd_init == 0) {
-            if (joint_init_delay < 3) {
+            if (joint_init_delay < ROBOT_CAN_INIT_DELAY_TICKS) {
                 joint_init_delay++;
                 continue;
             }
@@ -90,51 +87,57 @@ static void Joint_Ctrl_Entry(void* parameter)
 
         if (joint_mode == JOINT_MODE_CLIMB) {
             target = Climb_Step(joint_fb);
-            target.deg1 = CLAMP(target.deg1, -190.0f, -20.0f);
-            target.deg2 = CLAMP(target.deg2, -195.0f, -85.0f);
-            target.deg3 = CLAMP(target.deg3, -195.0f, -85.0f);
-            target.deg4 = CLAMP(target.deg4, -190.0f, -20.0f);
+            target.deg1 = CLAMP(target.deg1, ROBOT_CLIMB_FRONT_MIN, ROBOT_CLIMB_FRONT_MAX);
+            target.deg2 = CLAMP(target.deg2, ROBOT_CLIMB_REAR_MIN,  ROBOT_CLIMB_REAR_MAX);
+            target.deg3 = CLAMP(target.deg3, ROBOT_CLIMB_REAR_MIN,  ROBOT_CLIMB_REAR_MAX);
+            target.deg4 = CLAMP(target.deg4, ROBOT_CLIMB_FRONT_MIN, ROBOT_CLIMB_FRONT_MAX);
         } else {
-            /* 自救检测：NORMAL 模式 pitch < -70° 触发，运行至完成不中断 */
-            if (rescue_state == 0 && Attitude_Balance_Get_Pitch_Deg() < RESCUE_TRIGGER)
+            /* 自救检测：NORMAL 模式 pitch 过低触发，运行至完成不中断 */
+            if (rescue_state == 0 && Attitude_Balance_Get_Pitch_Deg() < ROBOT_RESCUE_TRIGGER)
                 rescue_state = 1;
 
             if (rescue_state != 0) {
-                float ft = (rescue_state == 1) ? -180.0f : -45.0f;
+                float ft = (rescue_state == 1) ? ROBOT_RESCUE_PHASE1_ANGLE
+                                               : ROBOT_RESCUE_PHASE2_ANGLE;
                 target.deg1 = ft;
                 target.deg4 = ft;
                 target.deg2 = joint_actual_deg.deg2;
                 target.deg3 = joint_actual_deg.deg3;
 
-                if (fabsf(joint_actual_deg.deg1 - ft) < 7.0f &&
-                    fabsf(joint_actual_deg.deg4 - ft) < 7.0f) {
-                    if (++rescue_db >= RESCUE_DEBOUNCE) { rescue_db = 0; rescue_state++; }
+                if (fabsf(joint_actual_deg.deg1 - ft) < ROBOT_RESCUE_ARRIVE_TOL &&
+                    fabsf(joint_actual_deg.deg4 - ft) < ROBOT_RESCUE_ARRIVE_TOL) {
+                    if (++rescue_db >= ROBOT_RESCUE_DEBOUNCE) { rescue_db = 0; rescue_state++; }
                 } else { rescue_db = 0; }
                 if (rescue_state > 2) rescue_state = 0;
 
-                /* 阶段1允许 -180°，阶段2恢复安全钳位 */
-                float flo = (rescue_state == 1) ? -190.0f : -75.0f;
-                target.deg1 = CLAMP(target.deg1, flo, -20.0f);
-                target.deg4 = CLAMP(target.deg4, flo, -20.0f);
-                target.deg2 = CLAMP(target.deg2, -195.0f, -91.0f);
-                target.deg3 = CLAMP(target.deg3, -195.0f, -91.0f);
+                /* 阶段1允许更大角度，阶段2恢复安全钳位 */
+                float flo = (rescue_state == 1) ? ROBOT_RESCUE_PHASE1_CLAMP
+                                                : ROBOT_RESCUE_PHASE2_CLAMP;
+                target.deg1 = CLAMP(target.deg1, flo, ROBOT_NORMAL_FRONT_MAX);
+                target.deg4 = CLAMP(target.deg4, flo, ROBOT_NORMAL_FRONT_MAX);
+                target.deg2 = CLAMP(target.deg2, ROBOT_NORMAL_REAR_MIN, ROBOT_NORMAL_REAR_MAX);
+                target.deg3 = CLAMP(target.deg3, ROBOT_NORMAL_REAR_MIN, ROBOT_NORMAL_REAR_MAX);
             } else {
                 Joint_Angle_t delta;
                 Attitude_Balance_Get_Delta(&delta);
-                target.deg1 = CLAMP(joint_default_target.deg1 + joint_height_offset + delta.deg1, -75.0f, -20.0f);
-                target.deg2 = CLAMP(joint_default_target.deg2 - joint_height_offset + delta.deg2, -195.0f, -91.0f);
-                target.deg3 = CLAMP(joint_default_target.deg3 - joint_height_offset + delta.deg3, -195.0f, -91.0f);
-                target.deg4 = CLAMP(joint_default_target.deg4 + joint_height_offset + delta.deg4, -75.0f, -20.0f);
+                target.deg1 = CLAMP(joint_default_target.deg1 + joint_height_offset + delta.deg1,
+                                    ROBOT_NORMAL_FRONT_MIN, ROBOT_NORMAL_FRONT_MAX);
+                target.deg2 = CLAMP(joint_default_target.deg2 - joint_height_offset + delta.deg2,
+                                    ROBOT_NORMAL_REAR_MIN, ROBOT_NORMAL_REAR_MAX);
+                target.deg3 = CLAMP(joint_default_target.deg3 - joint_height_offset + delta.deg3,
+                                    ROBOT_NORMAL_REAR_MIN, ROBOT_NORMAL_REAR_MAX);
+                target.deg4 = CLAMP(joint_default_target.deg4 + joint_height_offset + delta.deg4,
+                                    ROBOT_NORMAL_FRONT_MIN, ROBOT_NORMAL_FRONT_MAX);
             }
         }
 
         /* 全状态走 ramp，平滑过渡 */
-        joint_cmd.deg1 = joint_ramp_step(joint_cmd.deg1, target.deg1, RAMP_MAX_STEP);
-        joint_cmd.deg2 = joint_ramp_step(joint_cmd.deg2, target.deg2, RAMP_MAX_STEP);
-        joint_cmd.deg3 = joint_ramp_step(joint_cmd.deg3, target.deg3, RAMP_MAX_STEP);
-        joint_cmd.deg4 = joint_ramp_step(joint_cmd.deg4, target.deg4, RAMP_MAX_STEP);
+        joint_cmd.deg1 = joint_ramp_step(joint_cmd.deg1, target.deg1, ROBOT_RAMP_MAX_STEP);
+        joint_cmd.deg2 = joint_ramp_step(joint_cmd.deg2, target.deg2, ROBOT_RAMP_MAX_STEP);
+        joint_cmd.deg3 = joint_ramp_step(joint_cmd.deg3, target.deg3, ROBOT_RAMP_MAX_STEP);
+        joint_cmd.deg4 = joint_ramp_step(joint_cmd.deg4, target.deg4, ROBOT_RAMP_MAX_STEP);
 
-        
+
         DM4340_Set_All_Deg(can_dev, &joint_cmd, 0.0f);
     }
 }
@@ -195,21 +198,21 @@ static float joint_ramp_step(float cur, float tgt, float max_step)
 }
 
 /* ======================== 设置电机的参数 ======================== */
-void Joint_Ctrl_Set_KP(uint8_t id, float kp)       
-{ 
-    DM4340_Set_KP(id, kp); 
+void Joint_Ctrl_Set_KP(uint8_t id, float kp)
+{
+    DM4340_Set_KP(id, kp);
 }
-void Joint_Ctrl_Set_KD(uint8_t id, float kd)       
-{ 
-     DM4340_Set_KD(id, kd); 
+void Joint_Ctrl_Set_KD(uint8_t id, float kd)
+{
+     DM4340_Set_KD(id, kd);
 }
-void Joint_Ctrl_Set_T_FF(uint8_t id, float t_ff)   
-{ 
-    DM4340_Set_T_FF(id, t_ff); 
+void Joint_Ctrl_Set_T_FF(uint8_t id, float t_ff)
+{
+    DM4340_Set_T_FF(id, t_ff);
 }
-void Joint_Ctrl_Set_All_Gains(float kp, float kd, float t_ff) 
-{ 
-    DM4340_Set_All_Gains(kp, kd, t_ff); 
+void Joint_Ctrl_Set_All_Gains(float kp, float kd, float t_ff)
+{
+    DM4340_Set_All_Gains(kp, kd, t_ff);
 }
 
 
@@ -232,10 +235,10 @@ void Joint_Ctrl_Init(void)
 
     Attitude_Balance_Init();
 
-    Joint_Ctrl_Set_T_FF(1, T_FF_J1);
-    Joint_Ctrl_Set_T_FF(2, T_FF_J2);
-    Joint_Ctrl_Set_T_FF(3, T_FF_J3);
-    Joint_Ctrl_Set_T_FF(4, T_FF_J4);
+    Joint_Ctrl_Set_T_FF(1, ROBOT_T_FF_J1);
+    Joint_Ctrl_Set_T_FF(2, ROBOT_T_FF_J2);
+    Joint_Ctrl_Set_T_FF(3, ROBOT_T_FF_J3);
+    Joint_Ctrl_Set_T_FF(4, ROBOT_T_FF_J4);
 
-    Attitude_Balance_Set_KD(0.15);
+    Attitude_Balance_Set_KD(ROBOT_JOINT_KD_ATT);
 }

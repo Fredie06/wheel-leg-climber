@@ -9,6 +9,7 @@
  * @copyrightCopyright (c) 2025 HERO EC all rights reserved
  */
 #include "pid_new.h"
+#include "../robot_config.h"
 
 /* ----------------------------下面是pid优化环节的实现---------------------------- */
 
@@ -96,10 +97,10 @@ static void f_Output_Limit(PIDInstance *pid)
 static void f_PID_ErrorHandle(PIDInstance *pid)
 {
     /*Motor Blocked Handle*/
-    if (ABS(pid->Output) < pid->MaxOut * 0.001f || ABS(pid->Target) < 1.0f)//避免稳态误差导致的频繁误触发
+    if (ABS(pid->Output) < pid->MaxOut * ROBOT_PID_BLOCK_RATIO || ABS(pid->Target) < ROBOT_PID_BLOCK_MIN_TARGET)//避免稳态误差导致的频繁误触发
         return;
 
-    if ((ABS((pid->Target - pid->Measure)) / ABS(pid->Target)) > 0.95f)//注意宏展开
+    if ((ABS((pid->Target - pid->Measure)) / ABS(pid->Target)) > ROBOT_PID_BLOCK_ERR_RATIO)//注意宏展开
     {
         // Motor blocked counting
         pid->ERRORHandler.ERRORCount++;
@@ -109,7 +110,7 @@ static void f_PID_ErrorHandle(PIDInstance *pid)
         pid->ERRORHandler.ERRORCount = 0;
     }
 
-    if (pid->ERRORHandler.ERRORCount > 500)//减少堵转判断时间
+    if (pid->ERRORHandler.ERRORCount > ROBOT_PID_BLOCK_COUNT)//减少堵转判断时间
     {
         // Motor blocked over 1000times
         pid->ERRORHandler.ERRORType = PID_MOTOR_BLOCKED_ERROR;

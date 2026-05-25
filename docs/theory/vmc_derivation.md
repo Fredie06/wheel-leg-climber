@@ -1,7 +1,7 @@
 # VMC 数学推导
 
-> 从单腿运动学到四腿姿态修正的完整数学路径。  
-> 核心结论：Joint-Space 几何捷径是标准 Task-Space VMC 在准静态假设下的退化形式。
+从单腿运动学到四腿姿态修正的完整数学路径。  
+**核心结论**：Joint-Space 几何捷径是标准 Task-Space VMC 在准静态假设下的退化形式。
 
 ---
 
@@ -23,10 +23,10 @@
 
 | 符号 | 含义 | 值/范围 |
 |------|------|---------|
-| L | 腿长 | 0.15 m |
-| θ | 关节角（从 +x 逆时针为正） | 前腿 −45°, 后腿 −135° |
-| W | WHEELBASE（前后关节水平距离） | 0.612 m |
-| S | CHASIS_WIDTH（左右关节水平距离） | 0.296 m |
+| L | 腿长 | [MEASURED] |
+| θ | 关节角（从 +x 逆时针为正） | 前腿 [CALIBRATED], 后腿 [CALIBRATED] |
+| W | WHEELBASE（前后关节水平距离） | [MEASURED] |
+| S | CHASIS_WIDTH（左右关节水平距离） | [MEASURED] |
 | φ | Pitch 误差（nose-up 为正） | — |
 | ψ | Roll 误差（右侧抬高为正） | — |
 
@@ -101,9 +101,9 @@ $$
 $$
 
 
-> **数值例子**：L=0.15m, θ=−45°, Δθ=+1°=0.01745rad。  
-> cos(−45°) = +0.707，ΔH = −0.15×0.707×0.01745 ≈ −0.00185m = −1.85mm。  
-> 即前腿多转 1°，关节（chassis）相对于足端下降约 1.85mm。
+> **数值例子**（L=[MEASURED], θ=−45°, Δθ=+1°=0.01745rad）：  
+> cos(−45°) = +0.707，ΔH = −L×0.707×0.01745 ≈ −0.00185m = −1.85mm（示例值，实际取决于 L）。  
+> 即前腿多转 1°，关节（chassis）相对于足端下降。
 
 **负号含义**：式 (1) 中的负号表示"Δθ > 0 时 ΔH < 0（关节下降）"还是"Δθ > 0 时 ΔH > 0（关节上升）"取决于 cos(θ) 的符号：
 - 前腿 cos(−45°) = +0.707 ：Δθ > 0 → ΔH < 0（关节下降，chassis 被压低）
@@ -186,14 +186,14 @@ $$
 ### 4.3 与代码的对应
 
 ```c
-// Attitude_Balance.c 第 89-93 行
-float dp = sinf(pe / DEG_PER_RAD) * WHEELBASE
-         / (2.0f * LEG_LENGTH * cos45) * DEG_PER_RAD;
-float dr = sinf(re / DEG_PER_RAD) * CHASIS_WIDTH
-         / (2.0f * LEG_LENGTH * cos45) * DEG_PER_RAD;
+// Attitude_Balance.c — 参数见 robot_config.h
+float dp = sinf(pe / DEG_PER_RAD) * wheelbase
+         / (2.0f * ROBOT_LEG_LENGTH * cos45) * DEG_PER_RAD;
+float dr = sinf(re / DEG_PER_RAD) * ROBOT_CHASSIS_WIDTH
+         / (2.0f * ROBOT_LEG_LENGTH * cos45) * DEG_PER_RAD;
 ```
 
-**逐项对照：** sin(φ) ↔ sinf(pe/DEG_PER_RAD)，W ↔ WHEELBASE，L ↔ LEG_LENGTH，cos45° ↔ cosf(45°/DEG_PER_RAD)，结果度值 ↔ ×DEG_PER_RAD。完全对齐。
+**逐项对照：** sin(φ) ↔ sinf(pe/DEG_PER_RAD)，W ↔ wheelbase，L ↔ ROBOT_LEG_LENGTH，cos45° ↔ cosf(45°/DEG_PER_RAD)，结果度值 ↔ ×DEG_PER_RAD。
 
 ---
 
@@ -236,8 +236,6 @@ out_delta->deg3 = dp - dr;   // 后右
 out_delta->deg4 = dp + dr;   // 前右
 ```
 
-> 补充：此处你可以加入自己的 roll 推导过程和验证计算。
-
 ---
 
 ## 6. 棘轮效应避免
@@ -265,7 +263,7 @@ Roll 分量:   L·(+0.707)·(−dr) + L·(−0.707)·(+dr) + L·(−0.707)·(−
 ## 7. D 项：角速度阻尼
 
 ```c
-dp += kd_att * pitch_rate;   // kd_att = 0.15
+dp += kd_att * pitch_rate;   // kd_att = ROBOT_KD_ATT / ROBOT_JOINT_KD_ATT
 dr += kd_att * roll_rate;
 ```
 
@@ -281,7 +279,7 @@ D 项在倾角偏差还很小的时候就提前出手，本质是速度前馈。
 
 ### 7.2 量纲
 
-`kd_att` 量纲为**秒**。`kd_att = 0.15s` 含义：chassis 以 10°/s 倾转时，D 项额外贡献 1.5° 的关节修正。对比 P 项在一个控制周期（20ms）内仅能响应约 0.2° 的新增偏差——**D 的响应比 P 快约一个数量级。**
+`kd_att` 量纲为**秒**。`kd_att = [CALIBRATED]` 含义：chassis 以 10°/s 倾转时，D 项额外贡献的关节修正。对比 P 项在一个控制周期（[CALIBRATED] ms）内仅能响应较小角度——**D 的响应比 P 快约一个数量级。**
 
 ### 7.3 与标准 VMC 的对应
 
@@ -294,12 +292,11 @@ D 项在倾角偏差还很小的时候就提前出手，本质是速度前馈。
 ## 8. 软死区设计
 
 ```c
-#define DEADZONE   2.5f   // 死区 (°)，低于此值不修正
-#define RAMP_HI    7.0f   // 过渡上限 (°)，2.5~7° 线性渐入
+// 参数定义见 robot_config.h: ROBOT_DEADZONE, ROBOT_RAMP_HI
 
 ae = fabsf(pe);
-if (ae < DEADZONE)      pe = 0.0f;
-else if (ae < RAMP_HI)  pe *= (ae - DEADZONE) / (RAMP_HI - DEADZONE);
+if (ae < ROBOT_DEADZONE)      pe = 0.0f;
+else if (ae < ROBOT_RAMP_HI)  pe *= (ae - ROBOT_DEADZONE) / (ROBOT_RAMP_HI - ROBOT_DEADZONE);
 ```
 
 ### 8.1 设计意图
@@ -344,9 +341,9 @@ else if (ae < RAMP_HI)  pe *= (ae - DEADZONE) / (RAMP_HI - DEADZONE);
 
 | 公式 | 代码位置 | 变量 |
 |------|---------|------|
-| 式 (4) dp 公式 | `Attitude_Balance.c:90-91` | `dp`, `WHEELBASE`, `LEG_LENGTH`, `cos45` |
-| 式 (5) dr 公式 | `Attitude_Balance.c:92-93` | `dr`, `CHASIS_WIDTH` |
-| 软死区 | `Attitude_Balance.c:78-85` | `DEADZONE`, `RAMP_HI` |
-| D 项 | `Attitude_Balance.c:96-97` | `kd_att`, `pitch_rate` |
-| 四腿分配 | `Attitude_Balance.c:101-104` | `deg1..deg4` |
-| 默认角度 | `Joint_Ctrl.c` | `{-45°, -135°, -135°, -45°}` |
+| 式 (4) dp 公式 | `Attitude_Balance.c` | `dp`, `wheelbase`, `ROBOT_LEG_LENGTH`, `cos45` |
+| 式 (5) dr 公式 | `Attitude_Balance.c` | `dr`, `ROBOT_CHASSIS_WIDTH` |
+| 软死区 | `Attitude_Balance.c` | `ROBOT_DEADZONE`, `ROBOT_RAMP_HI` |
+| D 项 | `Attitude_Balance.c` | `kd_att`, `pitch_rate` |
+| 四腿分配 | `Attitude_Balance.c` | `deg1..deg4` |
+| 默认角度 | `Joint_Ctrl.c` | `ROBOT_J1_DEFAULT_ANGLE..ROBOT_J4_DEFAULT_ANGLE` |

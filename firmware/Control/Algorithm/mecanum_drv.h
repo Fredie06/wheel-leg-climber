@@ -6,10 +6,8 @@
 #ifndef MECANUM_DRV_H
 #define MECANUM_DRV_H
 
-/* 底盘几何参数: 前后轴距 / 左右轮距 (m) */
-#define CHASIS_LENGTH 0.4f         //底盘的长
-#define CHASIS_WIDTH  0.296f       //底盘的宽
-#define LEG_LENGTH    0.15f        //关节长
+/* 底盘几何参数: 前后轴距 / 左右轮距 (m) — defined in robot_config.h */
+#include "../robot_config.h"
 
 /* 坐标系选择: 0 = 机体坐标系(摇杆前=车头方向), 1 = 地面坐标系(摇杆前=场地北向) */
 #define COORD_FRAME_GROUND 1

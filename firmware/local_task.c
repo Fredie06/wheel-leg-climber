@@ -27,6 +27,7 @@
 #include "Joint_Ctrl.h"
 #include "Climb_Ctrl.h"
 #include "Communication/RefSystem/app_ref.h"
+#include "Control/robot_config.h"
 
 
 fmt_err_t Main_Task_init(void)
@@ -41,7 +42,7 @@ void Main_Task_entry(void* parameter)
     Joint_Ctrl_Init();
     Remote_Init();         /* RC 线程最后启动，依赖 Chasis_mutex 已创建 */
     Ref_Init();            /* 裁判系统 serial2/USART3 */
-    Uart_Debug_Init("serial4", 57600);
+    Uart_Debug_Init(ROBOT_DEBUG_SERIAL_NAME, ROBOT_DEBUG_BAUDRATE);
     Climb_Ctrl_Init();
     SixGripper_Ctrl_Init();
     Remote_Init();

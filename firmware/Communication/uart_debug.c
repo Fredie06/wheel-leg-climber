@@ -10,6 +10,7 @@
 #include "Chasis_Ctrl.h"
 #include "INS.h"
 #include "Attitude_Balance.h"
+#include "../Control/robot_config.h"
 
 MCN_DECLARE(ins_output);
 static McnNode_t ins_sub_node = NULL;
@@ -22,7 +23,7 @@ static McnNode_t rc_chan_nod = NULL;
 #define DEBUG_MODE_JOINT      2   /* 关节力矩调试：四关节角度 + 力矩             */
 #define DEBUG_MODE_IMU        3   /* IMU 姿态调试：俯仰/横滚 + 四关节角度        */
 #define DEBUG_MODE_IMU_SPEED   4   /* IMU 速度调试：vel + ax + pitch + cmd        */
-#define DEBUG_MODE  DEBUG_MODE_IMU_SPEED    /* ← 切换模式改这一行即可       */
+#define DEBUG_MODE  ROBOT_DEBUG_MODE    /* ← set in robot_config.h */
 
 /* ======================== 静态变量 ======================== */
 
@@ -158,7 +159,7 @@ static void Uart_Debug_Entry(void* parameter)
 #elif DEBUG_MODE == DEBUG_MODE_IMU_SPEED
         Uart_Debug_IMU_Speed();
 #endif
-        rt_thread_mdelay(50);
+        rt_thread_mdelay(ROBOT_DEBUG_THREAD_DELAY_MS);
     }
 }
 

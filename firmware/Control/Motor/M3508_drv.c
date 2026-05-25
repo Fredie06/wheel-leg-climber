@@ -14,6 +14,7 @@
 #include "module/task_manager/task_manager.h"
 #include "M3508_drv.h"
 #include "pid_new.h"
+#include "../robot_config.h"
 
 /* ======================== CAN 设备初始化 ======================== */
 
@@ -59,32 +60,32 @@ void M3508_Read_All_Feedback(rt_device_t can_dev, M3508_Feedback_t wheel_fb[4], 
     while (rt_device_read(can_dev, 0, &rx_msg, 1) == 1) {
         /* C620 反馈帧大端序：字节0-1=角度, 2-3=转速, 4-5=电流, 6=温度 */
 
-        /* 轮式电机 0x201~0x204 */
-        if (rx_msg.std_id >= 0x201 && rx_msg.std_id <= 0x204 && wheel_fb != RT_NULL) {
-            uint8_t idx = rx_msg.std_id - 0x201;
+        /* 轮式电机 */
+        if (rx_msg.std_id >= ROBOT_CAN_ID_WHEEL_FB_MIN && rx_msg.std_id <= ROBOT_CAN_ID_WHEEL_FB_MAX && wheel_fb != RT_NULL) {
+            uint8_t idx = rx_msg.std_id - ROBOT_CAN_ID_WHEEL_FB_MIN;
             wheel_fb[idx].angle       = (int16_t)(rx_msg.data[0] << 8 | rx_msg.data[1]);
             wheel_fb[idx].speed       = (int16_t)(rx_msg.data[2] << 8 | rx_msg.data[3]);
             wheel_fb[idx].current     = (int16_t)(rx_msg.data[4] << 8 | rx_msg.data[5]);
             wheel_fb[idx].temperature = rx_msg.data[6];
         }
-        /* 履带电机 0x207~0x208 */
-        if (rx_msg.std_id >= 0x207 && rx_msg.std_id <= 0x208 && track_fb != RT_NULL) {
-            uint8_t idx = rx_msg.std_id - 0x207;
+        /* 履带电机 */
+        if (rx_msg.std_id >= ROBOT_CAN_ID_TRACK_FB_MIN && rx_msg.std_id <= ROBOT_CAN_ID_TRACK_FB_MAX && track_fb != RT_NULL) {
+            uint8_t idx = rx_msg.std_id - ROBOT_CAN_ID_TRACK_FB_MIN;
             track_fb[idx].angle       = (int16_t)(rx_msg.data[0] << 8 | rx_msg.data[1]);
             track_fb[idx].speed       = (int16_t)(rx_msg.data[2] << 8 | rx_msg.data[3]);
             track_fb[idx].current     = (int16_t)(rx_msg.data[4] << 8 | rx_msg.data[5]);
             track_fb[idx].temperature = rx_msg.data[6];
         }
-        /* 拔出电机 0x205 */
-        if (rx_msg.std_id == 0x205 && pull_fb != RT_NULL) {
+        /* 拔出电机 */
+        if (rx_msg.std_id == ROBOT_CAN_ID_PULL && pull_fb != RT_NULL) {
             pull_fb[0].angle       = (int16_t)(rx_msg.data[0] << 8 | rx_msg.data[1]);
             pull_fb[0].speed       = (int16_t)(rx_msg.data[2] << 8 | rx_msg.data[3]);
             pull_fb[0].current     = (int16_t)(rx_msg.data[4] << 8 | rx_msg.data[5]);
             pull_fb[0].temperature = rx_msg.data[6];
         }
-        /* 平移电机 0x206~0x207 */
-        if (rx_msg.std_id >= 0x206 && rx_msg.std_id <= 0x207 && Move_fb != RT_NULL) {
-            uint8_t idx = rx_msg.std_id - 0x206;
+        /* 平移电机 */
+        if (rx_msg.std_id >= ROBOT_CAN_ID_MOVE_MIN && rx_msg.std_id <= ROBOT_CAN_ID_MOVE_MAX && Move_fb != RT_NULL) {
+            uint8_t idx = rx_msg.std_id - ROBOT_CAN_ID_MOVE_MIN;
             Move_fb[idx].angle       = (int16_t)(rx_msg.data[0] << 8 | rx_msg.data[1]);
             Move_fb[idx].speed       = (int16_t)(rx_msg.data[2] << 8 | rx_msg.data[3]);
             Move_fb[idx].current     = (int16_t)(rx_msg.data[4] << 8 | rx_msg.data[5]);
@@ -103,7 +104,7 @@ void M3508_Read_All_Feedback(rt_device_t can_dev, M3508_Feedback_t wheel_fb[4], 
 fmt_err_t M3508_Feedback_Read(rt_device_t can_dev, uint32_t target_id, M3508_Feedback_t* feedback)
 {
     can_msg rx_msg;
-    int ret = rt_device_read(can_dev, 100, &rx_msg, 1);
+    int ret = rt_device_read(can_dev, ROBOT_CAN_TIMEOUT_MS, &rx_msg, 1);
     if (ret != 1) {
         return -RT_ETIMEOUT;
     }
@@ -129,7 +130,7 @@ fmt_err_t M3508_Feedback_Read(rt_device_t can_dev, uint32_t target_id, M3508_Fee
 void Wheels_M3508_Current_Set(rt_device_t can_dev, Wheels_Chasis_Current_t* Current_Struct)
 {
     can_msg msg = {0};
-    msg.std_id     = 0x200;
+    msg.std_id     = ROBOT_CAN_ID_WHEEL_BASE;
     msg.id_type    = CAN_ID_STANDARD;
     msg.frame_type = CAN_FRAME_DATA;
     msg.data_len   = 8;
@@ -149,9 +150,9 @@ void Wheels_M3508_Current_Set(rt_device_t can_dev, Wheels_Chasis_Current_t* Curr
 }
 
 /**
- * @brief 发送两路履带电机电流指令（CAN ID 0x1FF，字节 4~7）
+ * @brief 发送两路履带电机电流指令
  *
- * C620 协议：控制帧 0x1FF 对应电机 5~8。本驱动将两路电流放在字节 4~7，
+ * C620 协议：控制帧对应电机 5~8。本驱动将两路电流放在字节 4~7，
  * 分别对应电机 7（左履带）和电机 8（右履带），字节 0~3 置零。
  *
  * @param can_dev        CAN 设备句柄
@@ -160,7 +161,7 @@ void Wheels_M3508_Current_Set(rt_device_t can_dev, Wheels_Chasis_Current_t* Curr
 void Tracks_M3508_Current_Set(rt_device_t can_dev, Tracks_Chasis_Current_t* Current_Struct)
 {
     can_msg msg = {0};
-    msg.std_id     = 0x1FF;
+    msg.std_id     = ROBOT_CAN_ID_TRACK_BASE;
     msg.id_type    = CAN_ID_STANDARD;
     msg.frame_type = CAN_FRAME_DATA;
     msg.data_len   = 8;
@@ -190,7 +191,7 @@ void Tracks_M3508_Current_Set(rt_device_t can_dev, Tracks_Chasis_Current_t* Curr
 void SixGripper_M3508_Current_Set(rt_device_t can_dev, Pull_SixGripper_Current_t* Pull_Current_Struct, Move_SixGripper_Current_t* Move_Current_Struct)
 {
     can_msg msg = {0};
-    msg.std_id     = 0x1FF;
+    msg.std_id     = ROBOT_CAN_ID_TRACK_BASE;
     msg.id_type    = CAN_ID_STANDARD;
     msg.frame_type = CAN_FRAME_DATA;
     msg.data_len   = 8;

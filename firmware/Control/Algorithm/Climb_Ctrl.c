@@ -7,7 +7,9 @@
  *
  * 第二级台阶：
  *   P3 到位 auto → P4(四腿撑起,先前腿后后腿) → Contact → P5(前软后硬,
- *   前腿被推过-102°辅助收缩至-180°, pitch水平后后腿软化收起) → auto → DONE
+ *   前腿被推过阈值辅助收缩, pitch水平后后腿软化收起) → auto → DONE
+ *
+ * 参数配置：见 Control/robot_config_template.h → robot_config.h
  */
 
 #include <firmament.h>
@@ -16,54 +18,7 @@
 #include "Joint_Ctrl.h"
 #include "DM4340_drv.h"
 #include "Attitude_Balance.h"
-
-/* ======================== 通用配置 ======================== */
-
-#define DEBOUNCE_CNT        5       /* 去抖计数 (50Hz * 5 = 100ms)     */
-#define ARRIVE_TOLERANCE    7.0f    /* 到位判断 ±7°                  */
-
-/* ======================== 增益配置 ======================== */
-
-/* 默认增益 — IDLE / P1 / P4 / DONE */
-#define KP_DEFAULT         60.0f
-#define KD_DEFAULT         12.0f
-#define TFF_DEFAULT         0.0f
-
-/* 软态增益 — P2 / P3 / P5 (KP=0 纯阻尼，不主动出力) */
-#define KP_SOFT             0.0f
-#define KD_SOFT             0.5f
-#define TFF_SOFT            0.0f
-
-/* 辅助增益 — P2 / P5 防卡死辅助收缩 */
-#define KP_ASSIST           5.0f
-
-/* ======================== IMU 姿态门控 ======================== */
-
-#define PITCH_BASELINE      8.0f    /* 水平基准 pitch (°)，实测得出        */
-#define PITCH_DEVIATION     5.0f    /* 允许偏差 ±5°，即 [3°,13°] 视为水平 */
-
-/* ======================== P2 前腿收缩 → P3 ======================== */
-
-#define P2_DONE_ANGLE       -170.0f  /* 前腿到此角度 → P3              */
-#define P2_ASSIST_ANGLE     -92.0f   /* 前腿压过此角触发辅助收缩       */
-#define P2_ASSIST_TARGET    -190.0f  /* 辅助收缩目标角度               */
-#define P2_REAR_TARGET      -115.0f  /* 后腿目标角度（防后翻）         */
-
-/* ======================== P3 后腿收缩 → P4 ======================== */
-
-#define P3_DONE_ANGLE       -170.0f  /* 后腿到此角度 → P4              */
-
-/* ======================== P4 四腿撑起（先前腿后后腿） ======================== */
-
-#define P4_FRONT_TARGET     -110.0f  /* 前腿撑起目标角度               */
-#define P4_REAR_TARGET      -145.0f  /* 后腿撑起目标角度 (TODO: 待实测) */
-
-/* ======================== P5 收腿 → DONE ======================== */
-
-#define P5_ASSIST_ANGLE     -115.0f  /* 前腿被推到此角触发辅助收缩     */
-#define P5_ASSIST_TARGET    -180.0f  /* 前腿辅助收缩目标角度           */
-#define P5_REAR_TARGET      -195.0f  /* 后腿收缩目标角度               */
-#define P5_DONE_ANGLE       -170.0f  /* 四腿到位 → DONE                */
+#include "../robot_config.h"
 
 /* ======================== 静态状态变量 ======================== */
 
@@ -101,11 +56,11 @@ static void check_transitions(void)
         break;  /* P1→P2 由 Climb_Ctrl_Contact() 手动触发 */
 
     case CLIMB_PHASE2_RETRACT:
-        cond = (actual.deg1 < P2_DONE_ANGLE) && (actual.deg4 < P2_DONE_ANGLE);
+        cond = (actual.deg1 < ROBOT_P2_DONE_ANGLE) && (actual.deg4 < ROBOT_P2_DONE_ANGLE);
         break;
 
     case CLIMB_PHASE3_REAR_RETRACT:
-        cond = (actual.deg2 < P3_DONE_ANGLE) && (actual.deg3 < P3_DONE_ANGLE);
+        cond = (actual.deg2 < ROBOT_P3_DONE_ANGLE) && (actual.deg3 < ROBOT_P3_DONE_ANGLE);
         break;
 
     case CLIMB_PHASE4_LIFT:
@@ -113,8 +68,8 @@ static void check_transitions(void)
 
     case CLIMB_PHASE5_FRONT_RETRACT:
         /* 后腿只有软化后才能收缩到位，隐含了 pitch 门控 */
-        cond = (actual.deg1 < P5_DONE_ANGLE) && (actual.deg4 < P5_DONE_ANGLE) &&
-               (actual.deg2 < P5_DONE_ANGLE) && (actual.deg3 < P5_DONE_ANGLE);
+        cond = (actual.deg1 < ROBOT_P5_DONE_ANGLE) && (actual.deg4 < ROBOT_P5_DONE_ANGLE) &&
+               (actual.deg2 < ROBOT_P5_DONE_ANGLE) && (actual.deg3 < ROBOT_P5_DONE_ANGLE);
         break;
 
     case CLIMB_DONE:
@@ -122,7 +77,7 @@ static void check_transitions(void)
     }
 
     if (cond) {
-        if (++debounce >= DEBOUNCE_CNT) {
+        if (++debounce >= ROBOT_DEBOUNCE_CNT) {
             debounce = 0;
             switch (state) {
             case CLIMB_PHASE2_RETRACT:
@@ -153,18 +108,18 @@ static void apply_gains(void)
 
     switch (state) {
     case CLIMB_IDLE:
-        Joint_Ctrl_Set_All_Gains(KP_DEFAULT, KD_DEFAULT, TFF_DEFAULT);
+        Joint_Ctrl_Set_All_Gains(ROBOT_KP_DEFAULT, ROBOT_KD_DEFAULT, ROBOT_TFF_DEFAULT);
         break;
 
     case CLIMB_PHASE1_APPROACH:
-        Joint_Ctrl_Set_All_Gains(KP_DEFAULT, KD_DEFAULT, TFF_DEFAULT);
+        Joint_Ctrl_Set_All_Gains(ROBOT_KP_DEFAULT, ROBOT_KD_DEFAULT, ROBOT_TFF_DEFAULT);
         p1_arrived = 0;
         break;
 
     case CLIMB_PHASE2_RETRACT:
-        /* 前腿软，后腿保持默认刚度（维持 -115° 支撑） */
-        Joint_Ctrl_Set_KP(1, KP_SOFT); Joint_Ctrl_Set_T_FF(1, TFF_SOFT);
-        Joint_Ctrl_Set_KP(4, KP_SOFT); Joint_Ctrl_Set_T_FF(4, TFF_SOFT);
+        /* 前腿软，后腿保持默认刚度 */
+        Joint_Ctrl_Set_KP(1, ROBOT_KP_SOFT); Joint_Ctrl_Set_T_FF(1, ROBOT_TFF_SOFT);
+        Joint_Ctrl_Set_KP(4, ROBOT_KP_SOFT); Joint_Ctrl_Set_T_FF(4, ROBOT_TFF_SOFT);
         break;
 
     case CLIMB_PHASE3_REAR_RETRACT:
@@ -173,20 +128,19 @@ static void apply_gains(void)
 
     case CLIMB_PHASE4_LIFT:
         p4_front_lifted = 0;
-        /* 四腿默认刚度，主动撑起（先前腿后后腿，由 set_targets 控制顺序） */
-        Joint_Ctrl_Set_All_Gains(KP_DEFAULT, KD_DEFAULT, TFF_DEFAULT);
+        Joint_Ctrl_Set_All_Gains(ROBOT_KP_DEFAULT, ROBOT_KD_DEFAULT, ROBOT_TFF_DEFAULT);
         break;
 
     case CLIMB_PHASE5_FRONT_RETRACT:
         p5_front_assist = 0;
         p5_rear_soft   = 0;
         /* 前腿软，后腿保持默认刚度（支撑 + 防后翻） */
-        Joint_Ctrl_Set_KP(1, KP_SOFT); Joint_Ctrl_Set_T_FF(1, TFF_SOFT);
-        Joint_Ctrl_Set_KP(4, KP_SOFT); Joint_Ctrl_Set_T_FF(4, TFF_SOFT);
+        Joint_Ctrl_Set_KP(1, ROBOT_KP_SOFT); Joint_Ctrl_Set_T_FF(1, ROBOT_TFF_SOFT);
+        Joint_Ctrl_Set_KP(4, ROBOT_KP_SOFT); Joint_Ctrl_Set_T_FF(4, ROBOT_TFF_SOFT);
         break;
 
     case CLIMB_DONE:
-        Joint_Ctrl_Set_All_Gains(KP_DEFAULT, KD_DEFAULT, TFF_DEFAULT);
+        Joint_Ctrl_Set_All_Gains(ROBOT_KP_DEFAULT, ROBOT_KD_DEFAULT, ROBOT_TFF_DEFAULT);
         break;
     }
 }
@@ -200,73 +154,73 @@ static void set_targets(void)
 
     switch (state) {
     case CLIMB_IDLE:
-        target.deg1 = target.deg2 = target.deg3 = target.deg4 = -90.0f;
+        target.deg1 = target.deg2 = target.deg3 = target.deg4 = ROBOT_IDLE_ANGLE;
         break;
 
     case CLIMB_PHASE1_APPROACH:
-        target.deg1 = target.deg2 = target.deg3 = target.deg4 = -90.0f;
+        target.deg1 = target.deg2 = target.deg3 = target.deg4 = ROBOT_IDLE_ANGLE;
 
         if (!p1_arrived &&
-            fabsf(actual.deg1 - (-90.0f)) < ARRIVE_TOLERANCE &&
-            fabsf(actual.deg2 - (-90.0f)) < ARRIVE_TOLERANCE &&
-            fabsf(actual.deg3 - (-90.0f)) < ARRIVE_TOLERANCE &&
-            fabsf(actual.deg4 - (-90.0f)) < ARRIVE_TOLERANCE) {
+            fabsf(actual.deg1 - ROBOT_IDLE_ANGLE) < ROBOT_ARRIVE_TOLERANCE &&
+            fabsf(actual.deg2 - ROBOT_IDLE_ANGLE) < ROBOT_ARRIVE_TOLERANCE &&
+            fabsf(actual.deg3 - ROBOT_IDLE_ANGLE) < ROBOT_ARRIVE_TOLERANCE &&
+            fabsf(actual.deg4 - ROBOT_IDLE_ANGLE) < ROBOT_ARRIVE_TOLERANCE) {
             p1_arrived = 1;
         }
         break;
 
     case CLIMB_PHASE2_RETRACT:
-        if (!p2_assist && (actual.deg1 < P2_ASSIST_ANGLE || actual.deg4 < P2_ASSIST_ANGLE)) {
+        if (!p2_assist && (actual.deg1 < ROBOT_P2_ASSIST_ANGLE || actual.deg4 < ROBOT_P2_ASSIST_ANGLE)) {
             p2_assist = 1;
         }
         if (p2_assist) {
-            target.deg1 = P2_ASSIST_TARGET;
-            target.deg4 = P2_ASSIST_TARGET;
-            Joint_Ctrl_Set_KP(1, KP_ASSIST);
-            Joint_Ctrl_Set_KP(4, KP_ASSIST);
+            target.deg1 = ROBOT_P2_ASSIST_TARGET;
+            target.deg4 = ROBOT_P2_ASSIST_TARGET;
+            Joint_Ctrl_Set_KP(1, ROBOT_KP_ASSIST);
+            Joint_Ctrl_Set_KP(4, ROBOT_KP_ASSIST);
         } else {
-            target.deg1 = -190.0f;
-            target.deg4 = -190.0f;
+            target.deg1 = ROBOT_P2_PASSIVE_TARGET;
+            target.deg4 = ROBOT_P2_PASSIVE_TARGET;
         }
-        target.deg2 = P2_REAR_TARGET;
-        target.deg3 = P2_REAR_TARGET;
+        target.deg2 = ROBOT_P2_REAR_TARGET;
+        target.deg3 = ROBOT_P2_REAR_TARGET;
         break;
 
     case CLIMB_PHASE3_REAR_RETRACT:
         /* pitch 门控：车身未水平时后腿保持支撑，水平后才允许软化 */
         pitch = Attitude_Balance_Get_Pitch_Deg();
-        if (!p3_rear_soft && (fabsf(pitch - PITCH_BASELINE) < PITCH_DEVIATION)) {
+        if (!p3_rear_soft && (fabsf(pitch - ROBOT_PITCH_BASELINE) < ROBOT_PITCH_DEVIATION)) {
             p3_rear_soft = 1;
-            Joint_Ctrl_Set_KP(2, KP_SOFT); Joint_Ctrl_Set_KD(2, KD_SOFT);
-            Joint_Ctrl_Set_T_FF(2, TFF_SOFT);
-            Joint_Ctrl_Set_KP(3, KP_SOFT); Joint_Ctrl_Set_KD(3, KD_SOFT);
-            Joint_Ctrl_Set_T_FF(3, TFF_SOFT);
+            Joint_Ctrl_Set_KP(2, ROBOT_KP_SOFT); Joint_Ctrl_Set_KD(2, ROBOT_KD_SOFT);
+            Joint_Ctrl_Set_T_FF(2, ROBOT_TFF_SOFT);
+            Joint_Ctrl_Set_KP(3, ROBOT_KP_SOFT); Joint_Ctrl_Set_KD(3, ROBOT_KD_SOFT);
+            Joint_Ctrl_Set_T_FF(3, ROBOT_TFF_SOFT);
         }
-        target.deg1 = -190.0f;
-        target.deg4 = -190.0f;
+        target.deg1 = ROBOT_P2_PASSIVE_TARGET;
+        target.deg4 = ROBOT_P2_PASSIVE_TARGET;
         if (p3_rear_soft) {
-            target.deg2 = -195.0f;
-            target.deg3 = -195.0f;
+            target.deg2 = ROBOT_P3_REAR_RETRACT;
+            target.deg3 = ROBOT_P3_REAR_RETRACT;
         } else {
-            target.deg2 = P2_REAR_TARGET;
-            target.deg3 = P2_REAR_TARGET;
+            target.deg2 = ROBOT_P2_REAR_TARGET;
+            target.deg3 = ROBOT_P2_REAR_TARGET;
         }
         break;
 
     case CLIMB_PHASE4_LIFT:
         /* 前腿先撑起，到位后再撑后腿（防止车辆下滑） */
-        target.deg1 = P4_FRONT_TARGET;
-        target.deg4 = P4_FRONT_TARGET;
+        target.deg1 = ROBOT_P4_FRONT_TARGET;
+        target.deg4 = ROBOT_P4_FRONT_TARGET;
 
         if (!p4_front_lifted &&
-            fabsf(actual.deg1 - P4_FRONT_TARGET) < ARRIVE_TOLERANCE &&
-            fabsf(actual.deg4 - P4_FRONT_TARGET) < ARRIVE_TOLERANCE) {
+            fabsf(actual.deg1 - ROBOT_P4_FRONT_TARGET) < ROBOT_ARRIVE_TOLERANCE &&
+            fabsf(actual.deg4 - ROBOT_P4_FRONT_TARGET) < ROBOT_ARRIVE_TOLERANCE) {
             p4_front_lifted = 1;
         }
 
         if (p4_front_lifted) {
-            target.deg2 = P4_REAR_TARGET;
-            target.deg3 = P4_REAR_TARGET;
+            target.deg2 = ROBOT_P4_REAR_TARGET;
+            target.deg3 = ROBOT_P4_REAR_TARGET;
         } else {
             target.deg2 = actual.deg2;
             target.deg3 = actual.deg3;
@@ -274,38 +228,38 @@ static void set_targets(void)
         break;
 
     case CLIMB_PHASE5_FRONT_RETRACT:
-        /* 前腿：被动被推过 -102° 后触发辅助收缩至 -180° */
-        if (!p5_front_assist && (actual.deg1 < P5_ASSIST_ANGLE || actual.deg4 < P5_ASSIST_ANGLE)) {
+        /* 前腿：被动被推过后触发辅助收缩 */
+        if (!p5_front_assist && (actual.deg1 < ROBOT_P5_ASSIST_ANGLE || actual.deg4 < ROBOT_P5_ASSIST_ANGLE)) {
             p5_front_assist = 1;
         }
         if (p5_front_assist) {
-            target.deg1 = P5_ASSIST_TARGET;
-            target.deg4 = P5_ASSIST_TARGET;
-            Joint_Ctrl_Set_KP(1, KP_ASSIST);
-            Joint_Ctrl_Set_KP(4, KP_ASSIST);
+            target.deg1 = ROBOT_P5_ASSIST_TARGET;
+            target.deg4 = ROBOT_P5_ASSIST_TARGET;
+            Joint_Ctrl_Set_KP(1, ROBOT_KP_ASSIST);
+            Joint_Ctrl_Set_KP(4, ROBOT_KP_ASSIST);
         } else {
-            target.deg1 = P5_ASSIST_TARGET;
-            target.deg4 = P5_ASSIST_TARGET;
+            target.deg1 = ROBOT_P5_ASSIST_TARGET;
+            target.deg4 = ROBOT_P5_ASSIST_TARGET;
         }
 
         /* 后腿：pitch 水平后软化收起 */
         pitch = Attitude_Balance_Get_Pitch_Deg();
         if (!p5_rear_soft &&
-            fabsf(actual.deg1 - P5_ASSIST_TARGET) < ARRIVE_TOLERANCE &&
-            fabsf(actual.deg4 - P5_ASSIST_TARGET) < ARRIVE_TOLERANCE &&
-            (fabsf(pitch - PITCH_BASELINE) < PITCH_DEVIATION)) {
+            fabsf(actual.deg1 - ROBOT_P5_ASSIST_TARGET) < ROBOT_ARRIVE_TOLERANCE &&
+            fabsf(actual.deg4 - ROBOT_P5_ASSIST_TARGET) < ROBOT_ARRIVE_TOLERANCE &&
+            (fabsf(pitch - ROBOT_PITCH_BASELINE) < ROBOT_PITCH_DEVIATION)) {
             p5_rear_soft = 1;
-            Joint_Ctrl_Set_KP(2, KP_SOFT); Joint_Ctrl_Set_KD(2, KD_SOFT);
-            Joint_Ctrl_Set_T_FF(2, TFF_SOFT);
-            Joint_Ctrl_Set_KP(3, KP_SOFT); Joint_Ctrl_Set_KD(3, KD_SOFT);
-            Joint_Ctrl_Set_T_FF(3, TFF_SOFT);
+            Joint_Ctrl_Set_KP(2, ROBOT_KP_SOFT); Joint_Ctrl_Set_KD(2, ROBOT_KD_SOFT);
+            Joint_Ctrl_Set_T_FF(2, ROBOT_TFF_SOFT);
+            Joint_Ctrl_Set_KP(3, ROBOT_KP_SOFT); Joint_Ctrl_Set_KD(3, ROBOT_KD_SOFT);
+            Joint_Ctrl_Set_T_FF(3, ROBOT_TFF_SOFT);
         }
         if (p5_rear_soft) {
-            target.deg2 = P5_REAR_TARGET;
-            target.deg3 = P5_REAR_TARGET;
+            target.deg2 = ROBOT_P5_REAR_TARGET;
+            target.deg3 = ROBOT_P5_REAR_TARGET;
         } else {
-            target.deg2 = P4_REAR_TARGET;
-            target.deg3 = P4_REAR_TARGET;
+            target.deg2 = ROBOT_P4_REAR_TARGET;
+            target.deg3 = ROBOT_P4_REAR_TARGET;
         }
         break;
 
@@ -344,7 +298,7 @@ void Climb_Ctrl_Start(void)
         p4_front_lifted = 0;
         p5_front_assist = 0;
         p5_rear_soft    = 0;
-        Joint_Ctrl_Set_All_Gains(KP_DEFAULT, KD_DEFAULT, TFF_DEFAULT);
+        Joint_Ctrl_Set_All_Gains(ROBOT_KP_DEFAULT, ROBOT_KD_DEFAULT, ROBOT_TFF_DEFAULT);
         Joint_Ctrl_Set_Mode(JOINT_MODE_CLIMB);
     }
 }
@@ -361,8 +315,8 @@ void Climb_Ctrl_Contact(void)
     case CLIMB_PHASE4_LIFT:
         /* 前腿 + 后腿均已撑起到位，操作手确认接触第二级台阶 */
         if (p4_front_lifted &&
-            fabsf(actual.deg2 - P4_REAR_TARGET) < ARRIVE_TOLERANCE &&
-            fabsf(actual.deg3 - P4_REAR_TARGET) < ARRIVE_TOLERANCE) {
+            fabsf(actual.deg2 - ROBOT_P4_REAR_TARGET) < ROBOT_ARRIVE_TOLERANCE &&
+            fabsf(actual.deg3 - ROBOT_P4_REAR_TARGET) < ROBOT_ARRIVE_TOLERANCE) {
             state    = CLIMB_PHASE5_FRONT_RETRACT;
             debounce = 0;
         }
@@ -384,7 +338,7 @@ void Climb_Ctrl_Reset(void)
     p5_front_assist = 0;
     p5_rear_soft    = 0;
     Joint_Ctrl_Sync_Cmd_To_Actual();
-    Joint_Ctrl_Set_All_Gains(KP_DEFAULT, KD_DEFAULT, TFF_DEFAULT);
+    Joint_Ctrl_Set_All_Gains(ROBOT_KP_DEFAULT, ROBOT_KD_DEFAULT, ROBOT_TFF_DEFAULT);
     Joint_Ctrl_Set_Mode(JOINT_MODE_NORMAL);
 }
 

@@ -53,9 +53,9 @@ float DM4340_DegToPos(uint8_t id, float deg)
 {
     float norm;
     if (id == 1 || id == 4) {
-        norm = (deg + 190.0f) / 170.0f;     /* 前轮: (deg - FRONT_MIN) / span */
+        norm = (deg - ROBOT_FRONT_DEG_MIN) / ROBOT_FRONT_DEG_SPAN;
     } else if (id == 2 || id == 3) {
-        norm = (-85.0f - deg) / 110.0f;     /* 后轮: (REAR_MAX - deg) / span  */
+        norm = (ROBOT_REAR_DEG_MAX - deg) / ROBOT_REAR_DEG_SPAN;
     } else {
         return 0.0f;
     }
@@ -71,9 +71,9 @@ float DM4340_PosToDeg(uint8_t id, float pos)
     if (norm < 0.0f) norm = 0.0f;
     if (norm > 1.0f) norm = 1.0f;
     if (id == 1 || id == 4) {
-        return norm * 170.0f - 190.0f;
+        return ROBOT_FRONT_DEG_MIN + norm * ROBOT_FRONT_DEG_SPAN;
     } else {
-        return -85.0f - norm * 110.0f;
+        return ROBOT_REAR_DEG_MAX - norm * ROBOT_REAR_DEG_SPAN;
     }
 }
 

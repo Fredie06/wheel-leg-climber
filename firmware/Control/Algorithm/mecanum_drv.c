@@ -14,8 +14,8 @@ Mecanum_Speed_t Mecanum_Speed_Calc(float vx, float vy, float omega)
 {
 
     float angle_rad = -45 * (PI / 180.0f);
-    float wheelbase = CHASIS_LENGTH + 2 * LEG_LENGTH * cosf(angle_rad);
-    float turn_radius = (wheelbase + CHASIS_WIDTH) / 2.0f;
+    float wheelbase = ROBOT_CHASSIS_LENGTH + 2 * ROBOT_LEG_LENGTH * cosf(angle_rad);
+    float turn_radius = (wheelbase + ROBOT_CHASSIS_WIDTH) / 2.0f;
     Mecanum_Speed_t s;
     s.wheel_speed[0] =  vx + vy - turn_radius * omega;   /* 左前 */
     s.wheel_speed[1] = -vx + vy - turn_radius * omega;   /* 左后 */
@@ -28,11 +28,11 @@ Mecanum_Speed_t Mecanum_Ground_Speed_Calc(float vx, float vy, float omega)
 {
     INS_Out_Bus ins_out;
     if (mcn_copy_from_hub(MCN_HUB(ins_output), &ins_out) != FMT_EOK) {
-        
+
     }
 
     float yaw = ins_out.psi;
-    yaw = yaw - PI / 2;
+    yaw = yaw - ROBOT_IMU_YAW_OFFSET;
 
     float vx_temp  = vx;
     float vy_temp  = vy;
@@ -42,8 +42,8 @@ Mecanum_Speed_t Mecanum_Ground_Speed_Calc(float vx, float vy, float omega)
     vy =  vx_temp * cos(yaw_temp) + vy_temp * sin(yaw_temp);
 
     float angle_rad = -45 * (PI / 180.0f);
-    float wheelbase = CHASIS_LENGTH + 2 * LEG_LENGTH * cosf(angle_rad);
-    float turn_radius = (wheelbase + CHASIS_WIDTH) / 2.0f;
+    float wheelbase = ROBOT_CHASSIS_LENGTH + 2 * ROBOT_LEG_LENGTH * cosf(angle_rad);
+    float turn_radius = (wheelbase + ROBOT_CHASSIS_WIDTH) / 2.0f;
     Mecanum_Speed_t s;
     s.wheel_speed[0] =  vx + vy - turn_radius * omega;   /* 左前 */
     s.wheel_speed[1] = -vx + vy - turn_radius * omega;   /* 左后 */

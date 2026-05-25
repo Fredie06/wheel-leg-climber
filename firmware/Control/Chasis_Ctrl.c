@@ -10,16 +10,17 @@
 #include "pid_new.h"
 #include "Chasis_Ctrl.h"
 #include "mecanum_drv.h"
+#include "../robot_config.h"
 
 /* ======================== 速度单位换算 ======================== */
 
-/* 轮式电机：M3508 减速比 19:1，轮径 0.076m */
-#define RPM_TO_MS(rpm)  ((rpm) / 19.0f * (2.0f * 3.14159265f / 60.0f) * 0.076f)
-#define MS_TO_RPM(ms)   ((ms) / (2.0f * 3.14159265f / 60.0f) / 0.076f * 19.0f)
+/* 轮式电机：M3508 减速比 ROBOT_GEAR_RATIO，轮径 ROBOT_WHEEL_DIAMETER */
+#define RPM_TO_MS(rpm)  ((rpm) / ROBOT_GEAR_RATIO * (2.0f * 3.14159265f / 60.0f) * ROBOT_WHEEL_DIAMETER)
+#define MS_TO_RPM(ms)   ((ms) / (2.0f * 3.14159265f / 60.0f) / ROBOT_WHEEL_DIAMETER * ROBOT_GEAR_RATIO)
 
-/* 履带电机：M3508 减速比 19:1，驱动轮半径 0.035m */
-#define TRACK_RPM_TO_MS(rpm)  ((rpm) / 19.0f * (2.0f * 3.14159265f / 60.0f) * 0.035f)
-#define TRACK_MS_TO_RPM(ms)   ((ms) / (2.0f * 3.14159265f / 60.0f) / 0.035f * 19.0f)
+/* 履带电机：M3508 减速比 ROBOT_GEAR_RATIO，驱动轮半径 ROBOT_TRACK_RADIUS */
+#define TRACK_RPM_TO_MS(rpm)  ((rpm) / ROBOT_GEAR_RATIO * (2.0f * 3.14159265f / 60.0f) * ROBOT_TRACK_RADIUS)
+#define TRACK_MS_TO_RPM(ms)   ((ms) / (2.0f * 3.14159265f / 60.0f) / ROBOT_TRACK_RADIUS * ROBOT_GEAR_RATIO)
 
 /* ===== 设备与同步 ===== */
 static rt_device_t can_dev        = RT_NULL;
@@ -47,17 +48,17 @@ static float track_speed;
 /* ======================== PID 配置 ======================== */
 
 static PID_Init_Config_s wheel_pid_config = {
-    .Kp = 7.0f, .Ki = 0.005f, .Kd = 0.05f,
-    .MaxOut = 16384.0f, .DeadBand = 20.0f,
+    .Kp = ROBOT_WHEEL_KP, .Ki = ROBOT_WHEEL_KI, .Kd = ROBOT_WHEEL_KD,
+    .MaxOut = ROBOT_WHEEL_MAXOUT, .DeadBand = ROBOT_WHEEL_DEADBAND,
     .Improve = PID_Integral_Limit | PID_ErrorHandle | PID_DerivativeFilter | PID_Derivative_On_Measurement,
-    .IntegralLimit = 1000.0f, .Derivative_LPF_RC = 0.005f,
+    .IntegralLimit = ROBOT_WHEEL_INTEGRAL_LIMIT, .Derivative_LPF_RC = ROBOT_WHEEL_DERIV_LPF_RC,
 };
 
 static PID_Init_Config_s track_pid_config = {
-    .Kp = 7.0f, .Ki = 0.005f, .Kd = 0.05f,
-    .MaxOut = 16384.0f, .DeadBand = 20.0f,
+    .Kp = ROBOT_TRACK_KP, .Ki = ROBOT_TRACK_KI, .Kd = ROBOT_TRACK_KD,
+    .MaxOut = ROBOT_TRACK_MAXOUT, .DeadBand = ROBOT_TRACK_DEADBAND,
     .Improve = PID_Integral_Limit | PID_ErrorHandle | PID_DerivativeFilter | PID_Derivative_On_Measurement,
-    .IntegralLimit = 1000.0f, .Derivative_LPF_RC = 0.005f,
+    .IntegralLimit = ROBOT_TRACK_INTEGRAL_LIMIT, .Derivative_LPF_RC = ROBOT_TRACK_DERIV_LPF_RC,
 };
 
 /* ======================== 定时器回调 ======================== */

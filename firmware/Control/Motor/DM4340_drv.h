@@ -13,6 +13,7 @@
 
 #include <stdint.h>
 #include <firmament.h>
+#include "../robot_config.h"
 
 /* ======================== CAN ID ======================== */
 
@@ -27,25 +28,25 @@
 #define DM4340_KD_MAX   5.0f
 #define DM4340_T_MIN   -18.0f
 #define DM4340_T_MAX    18.0f
-#define DM4340_KP_DEFAULT 50.0f
-#define DM4340_KD_DEFAULT 10.0f
-#define DM4340_T_FF_DEFAULT 0.0f
+#define DM4340_KP_DEFAULT  ROBOT_DM4340_KP_DEFAULT
+#define DM4340_KD_DEFAULT  ROBOT_DM4340_KD_DEFAULT
+#define DM4340_T_FF_DEFAULT ROBOT_DM4340_TFF_DEFAULT
 
 /* 机械限位 (rad), norm=0→min, norm=1→max */
-#define DM4340_J1_POS_MIN   4.3f
-#define DM4340_J1_POS_MAX   1.4f
-#define DM4340_J2_POS_MIN  -0.73f
-#define DM4340_J2_POS_MAX   1.05f
-#define DM4340_J3_POS_MIN  -0.32f
-#define DM4340_J3_POS_MAX  -2.20f
-#define DM4340_J4_POS_MIN  -0.95f
-#define DM4340_J4_POS_MAX   1.83f
+#define DM4340_J1_POS_MIN   ROBOT_J1_POS_MIN
+#define DM4340_J1_POS_MAX   ROBOT_J1_POS_MAX
+#define DM4340_J2_POS_MIN   ROBOT_J2_POS_MIN
+#define DM4340_J2_POS_MAX   ROBOT_J2_POS_MAX
+#define DM4340_J3_POS_MIN   ROBOT_J3_POS_MIN
+#define DM4340_J3_POS_MAX   ROBOT_J3_POS_MAX
+#define DM4340_J4_POS_MIN   ROBOT_J4_POS_MIN
+#define DM4340_J4_POS_MAX   ROBOT_J4_POS_MAX
 
 /* 物理角度限位 (deg) */
-#define DM4340_FRONT_DEG_MIN -190.0f
-#define DM4340_FRONT_DEG_MAX -20.0f
-#define DM4340_REAR_DEG_MIN  -195.0f
-#define DM4340_REAR_DEG_MAX  -85.0f
+#define DM4340_FRONT_DEG_MIN ROBOT_FRONT_DEG_MIN
+#define DM4340_FRONT_DEG_MAX ROBOT_FRONT_DEG_MAX
+#define DM4340_REAR_DEG_MIN  ROBOT_REAR_DEG_MIN
+#define DM4340_REAR_DEG_MAX  ROBOT_REAR_DEG_MAX
 
 /* ======================== 数据结构 ======================== */
 
