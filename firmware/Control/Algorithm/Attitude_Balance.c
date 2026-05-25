@@ -87,9 +87,9 @@ void Attitude_Balance_Get_Delta(Joint_Angle_t* out_delta)
     float cos45 = cosf(45.0f / DEG_PER_RAD);
 
     /* P 项: Δθ = tan(err) × (wheelbase或width) / (2 × l × cos45°) ，结果转 deg */
-    float dp = tanf(pe / DEG_PER_RAD) * WHEELBASE
+    float dp = sinf(pe / DEG_PER_RAD) * WHEELBASE
              / (2.0f * LEG_LENGTH * cos45) * DEG_PER_RAD;
-    float dr = tanf(re / DEG_PER_RAD) * CHASIS_WIDTH
+    float dr = sinf(re / DEG_PER_RAD) * CHASIS_WIDTH
              / (2.0f * LEG_LENGTH * cos45) * DEG_PER_RAD;
 
     /* D 项: 角速度阻尼，抑制快速倾斜（下台阶前翻保护） */

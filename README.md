@@ -1,9 +1,8 @@
 # Wheel-Leg Climber — 四足麦轮复合攀爬底盘
 
-> 四足独立摆角 + 麦克纳姆轮 + 履带辅助的复合移动底盘。
-> 核心任务：遥控器一键触发，自主爬上两级 20cm 台阶。
+四足独立摆角 + 麦克纳姆轮 + 履带辅助的复合移动底盘。 <BR>
+**核心任务** ：遥控器调整状态，通过简单的操作爬上20cm+15cm两级台阶。
 
-**当前状态**：实物跑通（两级台阶），IMU 姿态自稳已加入，D 项阻尼已调参。
 
 ---
 
@@ -14,7 +13,6 @@
 | 关节电机 | DM4340 | 4 | MIT 阻抗模式 | CAN2, 50Hz |
 | 麦轮电机 | M3508+C620 | 4 | PID 速度闭环 | CAN1, 200Hz |
 | 履带电机 | M3508+C620 | 2 | PID 速度闭环 | CAN1, 200Hz |
-| IMU | cf_ins | 1 | uMCN | 50Hz |
 | 主控 | STM32F7 | 1 | RT-Thread | — |
 
 ---
@@ -23,7 +21,7 @@
 
 | 文档 | 内容 |
 |------|------|
-| [docs/theory/vmc_derivation.md](docs/theory/vmc_derivation.md) | VMC 数学推导（待完成） |
+| [docs/theory/vmc_derivation.md](docs/theory/vmc_derivation.md) | VMC 数学推导 |
 | [docs/theory/pitch_dynamics.md](docs/theory/pitch_dynamics.md) | Pitch 轴状态空间建模（待完成） |
 | [docs/theory/state_machine.md](docs/theory/state_machine.md) | 六级攀爬状态机设计（待完成） |
 | [docs/simulation/](docs/simulation/) | Python 仿真脚本（待完成） |
@@ -56,10 +54,9 @@ RT-Thread 四线程:
 | mecanum_drv | 本人 | 麦轮运动学解算 |
 | uart_debug | 本人 | VOFA+ 调试输出 |
 | `pid_new` | HERO EC 战队 | 通用 PID 控制器框架（湖大跃鹿战队开源） |
-| `app_remote` / `drv_remote` | FMT 框架 | 遥控器驱动模块，未包含在本仓库 |
+| `app_remote` / `drv_remote` | 队友 | 遥控器驱动模块，未包含在本仓库 |
 
 ## 开源声明
 
 机械结构由队友设计。本仓库软件部分除 `pid_new.c/h`（HERO EC 开源）外，均由本人独立完成。
 
-2026 RM 国赛结束后正式公开。
