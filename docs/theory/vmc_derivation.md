@@ -48,7 +48,7 @@ $$
 关节的高度（取绝对值）：
 
 $$
-H(\theta) = -L \sin\theta=\left | L \sin\theta\right |
+H(\theta) = -L \sin\theta = \left| L \sin\theta \right|
 $$
 
 > 补充：前后腿关节在 chassis 上的绝对坐标不同（前腿 x=+W/2，后腿 x=−W/2），但因为 VMC 只关心垂向偏差 ΔH 而非绝对坐标，后续推导中关节水平位置不出现在公式里。
@@ -125,18 +125,22 @@ $$
 
 ### 3.2 足端力 → 关节力矩（Jᵀ 映射）
 
-功率守恒：$$\boldsymbol{\tau} \cdot \dot{\boldsymbol{\theta}} = \mathbf{F} \cdot \mathbf{v}$$
-
-代入 $\mathbf{v} = \mathbf{J}\dot{\boldsymbol{\theta}}$，对任意 $\dot{\boldsymbol{\theta}}$ 成立：
+功率守恒：
 
 $$
-\boldsymbol{\tau} = \mathbf{J}^T \mathbf{F}
+\bm{\tau} \cdot \dot{\bm{\theta}} = \mathbf{F} \cdot \mathbf{v}
+$$
+
+代入 $\mathbf{v} = \mathbf{J}\dot{\bm{\theta}}$，对任意 $\dot{\bm{\theta}}$ 成立：
+
+$$
+\bm{\tau} = \mathbf{J}^T \mathbf{F}
 $$
 
 纯垂向力（$F_x = 0$）时：
 
 $$
-\tau_{vmc} = Lcos\theta \cdot F_y \tag{2}
+\tau_{\text{vmc}} = L\cos\theta \cdot F_y \tag{2}
 $$
 
 **物理含义**：同一个腿部几何，正向传速度（J），转置传力（Jᵀ）。cos(θ) 越小（腿越接近竖直），同样的垂向力需要的关节力矩越小——力臂随角度变化。
@@ -156,7 +160,7 @@ $\tau_{\text{vmc}}$ 通过 DM4340 MIT 模式的前馈力矩（T_FF）执行。�
 chassis 绕中心旋转 φ，前后关节的高度偏差：
 
 $$
-\Delta H_{{pitch}} = sin\varphi \cdot \frac{W}{2} \tag{3}
+\Delta H_{\text{pitch}} = \sin\varphi \cdot \frac{W}{2} \tag{3}
 $$
 
 
