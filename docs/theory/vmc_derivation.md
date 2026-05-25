@@ -97,7 +97,7 @@ $$
 两式相减即得高度变化：
 
 $$
-\boxed{\Delta H = H(\theta+\Delta\theta) - H(\theta) = -L\cos\theta \cdot \Delta\theta} \tag{1}
+\boxed{\Delta H = H(\theta+\Delta\theta) - H(\theta) = -L\cos\theta \cdot \Delta\theta} \qquad(1)
 $$
 
 
@@ -128,19 +128,19 @@ $$
 功率守恒：
 
 $$
-\bm{\tau} \cdot \dot{\bm{\theta}} = \mathbf{F} \cdot \mathbf{v}
+\boldsymbol{\tau} \cdot \dot{\boldsymbol{\theta}} = \mathbf{F} \cdot \mathbf{v}
 $$
 
-代入 $\mathbf{v} = \mathbf{J}\dot{\bm{\theta}}$，对任意 $\dot{\bm{\theta}}$ 成立：
+代入 $\mathbf{v} = \mathbf{J}\dot{\boldsymbol{\theta}}$，对任意 $\dot{\boldsymbol{\theta}}$ 成立：
 
 $$
-\bm{\tau} = \mathbf{J}^T \mathbf{F}
+\boldsymbol{\tau} = \mathbf{J}^T \mathbf{F}
 $$
 
 纯垂向力（$F_x = 0$）时：
 
 $$
-\tau_{\text{vmc}} = L\cos\theta \cdot F_y \tag{2}
+\tau_{\text{vmc}} = L\cos\theta \cdot F_y \qquad(2)
 $$
 
 **物理含义**：同一个腿部几何，正向传速度（J），转置传力（Jᵀ）。cos(θ) 越小（腿越接近竖直），同样的垂向力需要的关节力矩越小——力臂随角度变化。
@@ -160,7 +160,7 @@ $\tau_{\text{vmc}}$ 通过 DM4340 MIT 模式的前馈力矩（T_FF）执行。�
 chassis 绕中心旋转 φ，前后关节的高度偏差：
 
 $$
-\Delta H_{\text{pitch}} = \sin\varphi \cdot \frac{W}{2} \tag{3}
+\Delta H_{\text{pitch}} = \sin\varphi \cdot \frac{W}{2} \qquad(3)
 $$
 
 
@@ -174,7 +174,7 @@ $$
 在默认角度 |θ| = 45° 处，|cosθ| = cos45°：
 
 $$
-\boxed{dp = \frac{\sin\varphi \cdot W}{2L \cdot \cos45°} \cdot \frac{180}{\pi}} \tag{4}
+\boxed{dp = \frac{\sin\varphi \cdot W}{2L \cdot \cos45°} \cdot \frac{180}{\pi}} \qquad(4)
 $$
 
 dp 为度值，可直接叠加到 DM4340 的 `pos_tar`。
@@ -184,7 +184,7 @@ dp 为度值，可直接叠加到 DM4340 的 `pos_tar`。
 同理：
 
 $$
-\boxed{dr = \frac{\sin\psi \cdot S}{2L \cdot \cos45°} \cdot \frac{180}{\pi} \tag{5}}
+\boxed{dr = \frac{\sin\psi \cdot S}{2L \cdot \cos45°} \cdot \frac{180}{\pi} \qquad(5)}
 $$
 
 ### 4.3 与代码的对应
