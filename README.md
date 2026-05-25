@@ -43,8 +43,23 @@ RT-Thread 四线程:
 
 ---
 
+## 代码归属
+
+| 模块 | 作者 | 说明 |
+|------|------|------|
+| Joint_Ctrl | 本人 | 关节控制主循环、模式切换、ramp、自救 |
+| Attitude_Balance | 本人 | Joint-Space VMC 姿态自稳（P+D） |
+| Climb_Ctrl | 本人 | 六级攀爬状态机 |
+| Chasis_Ctrl | 本人 | M3508 PID 速度控制 |
+| DM4340_drv | 本人 | DM4340 MIT 模式 CAN 驱动 |
+| M3508_drv | 本人 | M3508+C620 CAN 驱动 |
+| mecanum_drv | 本人 | 麦轮运动学解算 |
+| uart_debug | 本人 | VOFA+ 调试输出 |
+| `pid_new` | HERO EC 战队 | 通用 PID 控制器框架（湖大跃鹿战队开源） |
+| `app_remote` / `drv_remote` | FMT 框架 | 遥控器驱动模块，未包含在本仓库 |
+
 ## 开源声明
 
-机械结构由队友设计，本仓库仅包含本人独立完成的嵌入式控制系统软件。
+机械结构由队友设计。本仓库软件部分除 `pid_new.c/h`（HERO EC 开源）外，均由本人独立完成。
 
 2026 RM 国赛结束后正式公开。
