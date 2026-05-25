@@ -125,7 +125,7 @@ $$
 
 ### 3.2 足端力 → 关节力矩（Jᵀ 映射）
 
-功率守恒：$\boldsymbol{\tau} \cdot \dot{\boldsymbol{\theta}} = \mathbf{F} \cdot \mathbf{v}$
+功率守恒：$$\boldsymbol{\tau} \cdot \dot{\boldsymbol{\theta}} = \mathbf{F} \cdot \mathbf{v}$$
 
 代入 $\mathbf{v} = \mathbf{J}\dot{\boldsymbol{\theta}}$，对任意 $\dot{\boldsymbol{\theta}}$ 成立：
 
@@ -136,7 +136,7 @@ $$
 纯垂向力（$F_x = 0$）时：
 
 $$
-\tau_{\text{vmc}} = L\cos\theta \cdot F_y \tag{2}
+\tau_{vmc} = Lcos\theta \cdot F_y \tag{2}
 $$
 
 **物理含义**：同一个腿部几何，正向传速度（J），转置传力（Jᵀ）。cos(θ) 越小（腿越接近竖直），同样的垂向力需要的关节力矩越小——力臂随角度变化。
@@ -156,10 +156,10 @@ $\tau_{\text{vmc}}$ 通过 DM4340 MIT 模式的前馈力矩（T_FF）执行。�
 chassis 绕中心旋转 φ，前后关节的高度偏差：
 
 $$
-\Delta H_{\text{pitch}} = \sin\varphi \cdot \frac{W}{2} \tag{3}
+\Delta H_{{pitch}} = sin\varphi \cdot \frac{W}{2} \tag{3}
 $$
 
-> 代码中早期使用 tan，现已修正为 sin（几何上严格正确）。在 |φ| < 15° 范围内，差异 < 3.5%，闭环反馈可吸收。
+
 
 由式 (1)，补偿 ΔH 需要的转角（取绝对值）：
 
