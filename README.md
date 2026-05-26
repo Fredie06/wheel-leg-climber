@@ -30,7 +30,7 @@
 | 文档 | 内容 |
 |------|------|
 | [docs/theory/vmc_derivation.md](docs/theory/vmc_derivation.md) | VMC 数学推导 |
-| [docs/theory/pitch_dynamics.md](docs/theory/pitch_dynamics.md) | Pitch 轴状态空间建模（待完成） |
+| [docs/theory/force_distribution.md](docs/theory/force_distribution.md) | 矢状面准静态力分配模型 |
 | [docs/theory/state_machine.md](docs/theory/state_machine.md) | 六级攀爬状态机设计（待完成） |
 | [docs/simulation/](docs/simulation/) | Python 仿真脚本（待完成） |
 | [docs/experiments/bench_log.md](docs/experiments/bench_log.md) | 实车参数记录（待完成） |
