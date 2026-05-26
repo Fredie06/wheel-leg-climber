@@ -61,7 +61,7 @@ $$
 VMC 姿态控制器检测 $\phi$ 后输出角度修正量 $dp$（推导见 `vmc_derivation.md` 式(4)）：
 
 $$
-dp(\phi) = \frac{\sin\phi \cdot W_j}{2L \cdot \cos45^\circ} \cdot \frac{180}{\pi} \tag{1}
+dp(\phi) = \frac{\sin\phi \cdot W_j}{2L \cdot \cos45^\circ} \cdot \frac{180}{\pi} \qquad(1)
 $$
 
 最终关节角 = 用户设定角 + VMC 修正：
@@ -77,7 +77,7 @@ $$
 代入 $L = 0.15\text{m}$、$W_j = 0.30\text{m}$、$\cos45^\circ = \sqrt{2}/2$，式(1)简化为：
 
 $$
-dp(\phi) \approx 81.0 \times \sin\phi \quad (\phi \text{ 单位：弧度}) \tag{2}
+dp(\phi) \approx 81.0 \times \sin\phi \quad (\phi \text{ 单位：弧度}) \qquad(2)
 $$
 
 对应关系：$\phi$ 每变化 1°，$dp$ 变化约 1.4°。
@@ -118,7 +118,7 @@ $$
 **竖直力**（始终相同）：
 
 $$
-N_f + N_r = mg \tag{1}
+N_f + N_r = mg \qquad(1)
 $$
 
 **绕 COM 力矩**：
@@ -126,13 +126,13 @@ $$
 准静态（$a_x = 0$）：
 
 $$
-N_f \cdot d_f + N_r \cdot d_r = 0 \tag{2a}
+N_f \cdot d_f + N_r \cdot d_r = 0 \qquad(2a)
 $$
 
 加速（$a_x \neq 0$）——摩擦力 $m a_x$ 作用在 COM 下方 $h_{\text{COM}}$ 处，叉积得 $+m a_x h_{\text{COM}}$：
 
 $$
-N_f \cdot d_f + N_r \cdot d_r + m a_x \cdot h_{\text{COM}} = 0 \tag{2b}
+N_f \cdot d_f + N_r \cdot d_r + m a_x \cdot h_{\text{COM}} = 0 \qquad(2b)
 $$
 
 ### 3.4 求解
@@ -191,13 +191,13 @@ $$
 准静态（$a_x = 0$）：
 
 $$
-\boxed{N_f^{\text{static}} = \frac{|d_r|}{|d_f| + |d_r|} \cdot mg, \quad N_r^{\text{static}} = \frac{|d_f|}{|d_f| + |d_r|} \cdot mg} \tag{3}
+\boxed{N_f^{\text{static}} = \frac{|d_r|}{|d_f| + |d_r|} \cdot mg, \quad N_r^{\text{static}} = \frac{|d_f|}{|d_f| + |d_r|} \cdot mg} \qquad(3)
 $$
 
 加速工况（$a_x \neq 0$）：
 
 $$
-\boxed{N_f = N_f^{\text{static}} - \Delta N, \quad N_r = N_r^{\text{static}} + \Delta N, \quad \Delta N = \frac{m a_x \cdot h_{\text{COM}}}{|d_f| + |d_r|}} \tag{4}
+\boxed{N_f = N_f^{\text{static}} - \Delta N, \quad N_r = N_r^{\text{static}} + \Delta N, \quad \Delta N = \frac{m a_x \cdot h_{\text{COM}}}{|d_f| + |d_r|}} \qquad(4)
 $$
 
 > $a_x > 0$（向前加速）→ $\Delta N > 0$ → 前轮减载、后轮加载。
