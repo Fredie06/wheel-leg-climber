@@ -2,7 +2,7 @@
  * @file    Joint_Ctrl.c
  * @brief   关节电机控制模块（50Hz, CAN2, DM4340 MIT模式）
  *
- * 参数配置：见 Control/robot_config_template.h → robot_config.h
+ * 参数配置：见 Control/robot_config.h
  */
 #include <firmament.h>
 #include "hal/can/can.h"

@@ -12,7 +12,7 @@ MCN_DECLARE(ins_output);
 
 Mecanum_Speed_t Mecanum_Speed_Calc(float vx, float vy, float omega)
 {
-
+    /* 平地全向移动工作在 NORMAL 标称腿角（前腿 -45° / 后腿 -135°，|cos| 均为 cos 45°） */
     float angle_rad = -45 * (PI / 180.0f);
     float wheelbase = ROBOT_CHASSIS_LENGTH + 2 * ROBOT_LEG_LENGTH * cosf(angle_rad);
     float turn_radius = (wheelbase + ROBOT_CHASSIS_WIDTH) / 2.0f;
@@ -26,9 +26,10 @@ Mecanum_Speed_t Mecanum_Speed_Calc(float vx, float vy, float omega)
 
 Mecanum_Speed_t Mecanum_Ground_Speed_Calc(float vx, float vy, float omega)
 {
-    INS_Out_Bus ins_out;
+    INS_Out_Bus ins_out = {0};
     if (mcn_copy_from_hub(MCN_HUB(ins_output), &ins_out) != FMT_EOK) {
-
+        /* IMU 航向话题未就绪时安全回退至机体坐标系解算，避免读取未初始化栈数据 */
+        return Mecanum_Speed_Calc(vx, vy, omega);
     }
 
     float yaw = ins_out.psi;

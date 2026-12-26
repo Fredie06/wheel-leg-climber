@@ -17,19 +17,19 @@ Joint_Ctrl 主循环 → Attitude_Balance_Get_Delta() → 纯修正量
 
 ## 几何推导
 
-腿长 l = [MEASURED]，角度 θ 从水平面起算（-45° 默认前腿，-135° 默认后腿）。
+腿长 l = 0.15m，角度 θ 从水平面起算（-45° 默认前腿，-135° 默认后腿）。
 
 单腿高度：h = l × sin|θ|。前腿（|θ| < 90°）和后腿（|θ| > 90°）的 dh/dθ 符号相反——这是所有 pitch 修正不需要区分前后腿符号的根本原因。
 
 给定 pitch 误差 Δφ 和 roll 误差 Δψ：
 
-$$\Delta h_{pitch} = \tan\Delta\phi \times wheelbase,\quad wheelbase = [MEASURED]$$
-$$\Delta h_{roll}  = \tan\Delta\psi \times W,\quad W = [MEASURED]$$
+$$\Delta h_{pitch} = \tan\Delta\phi \times wheelbase,\quad wheelbase = 0.612m$$
+$$\Delta h_{roll}  = \tan\Delta\psi \times W,\quad W = 0.296m$$
 
 线性近似（在 |θ| = 45° 附近）：
 
-$$\Delta\theta_{pitch} \approx \frac{\Delta h_{pitch}}{2 \cdot l \cdot \cos45°} \approx \tan\Delta\phi \times [CALIBRATED]$$
-$$\Delta\theta_{roll}  \approx \frac{\Delta h_{roll}}{2 \cdot l \cdot \cos45°}  \approx \tan\Delta\psi \times [CALIBRATED]$$
+$$\Delta\theta_{pitch} \approx \frac{\Delta h_{pitch}}{2 \cdot l \cdot \cos45°} \approx \tan\Delta\phi \times 2.89°$$
+$$\Delta\theta_{roll}  \approx \frac{\Delta h_{roll}}{2 \cdot l \cdot \cos45°}  \approx \tan\Delta\psi \times 1.40°$$
 
 ---
 
@@ -61,10 +61,10 @@ roll 修正：左侧抬高、右侧降低
 
 | 参数 | 值 | 说明 |
 |------|-----|------|
-| PITCH_TARGET | [CALIBRATED] | 实测水平 pitch（IMU 安装偏移） |
-| ROLL_TARGET | [CALIBRATED] | |
-| DEADZONE | [CALIBRATED] | 误差低于此不修正 |
-| RAMP_HI | [CALIBRATED] | 过渡上限，线性渐入 |
+| PITCH_TARGET | 8.0° | 实测水平 pitch（IMU 安装偏移） |
+| ROLL_TARGET | 0.0° | |
+| DEADZONE | 2.5° | 误差 < 2.5° 不修正 |
+| RAMP_HI | 7.0° | 过渡上限，2.5~7° 线性渐入 |
 
 软死区解决硬切换导致的小幅震荡：死区边界附近修正力从 0 平滑过渡到 100%，不会跳变。
 

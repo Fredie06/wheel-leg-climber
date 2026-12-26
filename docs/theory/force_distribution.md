@@ -18,12 +18,12 @@
 
 | 符号 | 含义 | 值 |
 |------|------|-----|
-| $L$ | 腿长 | [MEASURED] |
-| $W_j$ | 前后关节水平距离 | [MEASURED] |
+| $L$ | 腿长 | 0.15 m |
+| $W_j$ | 前后关节安装轴距 | 0.40 m（第 5 节算例取 0.30 m 演示） |
 | $\theta_f$ | 前腿关节角（从 +x 逆时针） | $-45^\circ + dp$ |
 | $\theta_r$ | 后腿关节角 | $-135^\circ + dp$ |
 | $\phi$ | chassis pitch 角（nose-up 为正） | — |
-| $dp$ | VMC 姿态自稳输出的角度修正量 | 见式(1) |
+| $dp$ | 准静态几何姿态配平输出的角度修正量 | 见式(1) |
 | $\text{COM}$ | 质心在 chassis 系中的坐标 | $(\text{COM}_x, \text{COM}_z)$ |
 
 > COM 坐标由实测标定，默认取 $(-0.05, 0)$（几何中心后方 5cm）。
@@ -54,17 +54,17 @@ z_r &= L\sin\theta_r
 \end{aligned}
 $$
 
-> $\theta_f, \theta_r$ 是**最终关节角**——即用户手动设定的角度 + VMC 姿态自稳修正量 $dp$ 叠加后的值。公式本身不依赖默认角度，任意 $\theta_f, \theta_r$ 均适用。
+> $\theta_f, \theta_r$ 是**最终关节角**——即用户手动设定的角度 + 准静态几何姿态配平修正量 $dp$ 叠加后的值。公式本身不依赖默认角度，任意 $\theta_f, \theta_r$ 均适用。
 
 ### 2.2 姿态自稳耦合
 
-VMC 姿态控制器检测 $\phi$ 后输出角度修正量 $dp$（推导见 `vmc_derivation.md` 式(4)）：
+几何姿态配平控制器检测 $\phi$ 后输出角度修正量 $dp$（推导见 `vmc_derivation.md` 式(4)）：
 
 $$
 dp(\phi) = \frac{\sin\phi \cdot W_j}{2L \cdot \cos45^\circ} \cdot \frac{180}{\pi} \qquad(1)
 $$
 
-最终关节角 = 用户设定角 + VMC 修正：
+最终关节角 = 用户设定角 + 几何配平修正：
 
 $$
 \theta_f = \theta_f^{\text{set}} + dp(\phi), \quad \theta_r = \theta_r^{\text{set}} + dp(\phi)
@@ -170,8 +170,8 @@ $$
 |------|------|------|
 | 腿长 | $L$ | 实测 |
 | 前后关节水平距离 | $W_j$ | 实测 |
-| 当前前腿关节角 | $\theta_f$ | 编码器读数（已含 VMC 修正） |
-| 当前后腿关节角 | $\theta_r$ | 编码器读数（已含 VMC 修正） |
+| 当前前腿关节角 | $\theta_f$ | 编码器读数（已含 几何配平修正） |
+| 当前后腿关节角 | $\theta_r$ | 编码器读数（已含 几何配平修正） |
 | COM 在 chassis 系下的 x 坐标 | $\text{COM}_x$ | 离线标定 |
 | COM 离地高度 | $h_{\text{COM}}$ | 离线标定（默认 ~0.1m） |
 | 底盘总质量 | $m$ | 称重 |

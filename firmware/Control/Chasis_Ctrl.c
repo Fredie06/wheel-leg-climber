@@ -14,9 +14,9 @@
 
 /* ======================== 速度单位换算 ======================== */
 
-/* 轮式电机：M3508 减速比 ROBOT_GEAR_RATIO，轮径 ROBOT_WHEEL_DIAMETER */
-#define RPM_TO_MS(rpm)  ((rpm) / ROBOT_GEAR_RATIO * (2.0f * 3.14159265f / 60.0f) * ROBOT_WHEEL_DIAMETER)
-#define MS_TO_RPM(ms)   ((ms) / (2.0f * 3.14159265f / 60.0f) / ROBOT_WHEEL_DIAMETER * ROBOT_GEAR_RATIO)
+/* 轮式电机：M3508 减速比 ROBOT_GEAR_RATIO，152mm 麦轮半径 ROBOT_WHEEL_RADIUS (0.076 m) */
+#define RPM_TO_MS(rpm)  ((rpm) / ROBOT_GEAR_RATIO * (2.0f * 3.14159265f / 60.0f) * ROBOT_WHEEL_RADIUS)
+#define MS_TO_RPM(ms)   ((ms) / (2.0f * 3.14159265f / 60.0f) / ROBOT_WHEEL_RADIUS * ROBOT_GEAR_RATIO)
 
 /* 履带电机：M3508 减速比 ROBOT_GEAR_RATIO，驱动轮半径 ROBOT_TRACK_RADIUS */
 #define TRACK_RPM_TO_MS(rpm)  ((rpm) / ROBOT_GEAR_RATIO * (2.0f * 3.14159265f / 60.0f) * ROBOT_TRACK_RADIUS)

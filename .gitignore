@@ -30,8 +30,5 @@ __pycache__/
 .venv/
 venv/
 
-# Robot config (copy template and fill in your values)
-firmware/Control/robot_config.h
-
 # Logs
 *.log

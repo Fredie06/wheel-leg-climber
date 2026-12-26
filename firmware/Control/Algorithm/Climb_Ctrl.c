@@ -9,7 +9,7 @@
  *   P3 到位 auto → P4(四腿撑起,先前腿后后腿) → Contact → P5(前软后硬,
  *   前腿被推过阈值辅助收缩, pitch水平后后腿软化收起) → auto → DONE
  *
- * 参数配置：见 Control/robot_config_template.h → robot_config.h
+ * 参数配置：见 Control/robot_config.h
  */
 
 #include <firmament.h>

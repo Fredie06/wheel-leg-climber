@@ -1,12 +1,13 @@
 /**
  * @file    Attitude_Balance.c
- * @brief   IMU 姿态读取 + NORMAL 模式 P+D 姿态修正量计算
+ * @brief   IMU 姿态读取 + NORMAL 模式准静态几何姿态配平与角速度阻尼计算
  *
- * 控制模型：Joint-Space Virtual Model Control (VMC)
- *   在 pitch/roll 轴上各挂一根虚拟扭簧-阻尼器：
- *     τ_virtual = K(φ) × Δφ  −  KD × ω
- *   其中 K(φ) ∝ sin(Δφ)，含软死区（DEADZONE~RAMP_HI 线性渐入）。
- *   虚拟修正量通过静力学几何映射到四腿关节角度。
+ * 控制模型：准静态几何逆解姿态配平（Quasi-Static Geometric Attitude Compensation）
+ *   针对 DM4340 工作在 MIT 位置-阻尼阻抗模式的特点，将机身 pitch/roll 误差
+ *   经软死区（DEADZONE~RAMP_HI 线性渐入）后，通过准静态几何逆解对称映射为四腿
+ *   关节目标角修正量，并叠加陀螺仪角速度阻尼项抑制下台阶前倾冲击：
+ *     Δθ_pitch = sin(Δφ) × wheelbase / (2 × l × cos45°) + KD × ω_pitch
+ *     Δθ_roll  = sin(Δψ) × width     / (2 × l × cos45°) + KD × ω_roll
  *
  * 坐标约定（实测）：
  *   ins_data.theta = Roll (横滚)，车尾→车头看逆时针为正（右侧抬高）
@@ -14,7 +15,7 @@
  *   ins_data.p     = Roll rate (rad/s)
  *   ins_data.q     = Pitch rate (rad/s)
  *
- * 参数配置：见 Control/robot_config_template.h → robot_config.h
+ * 参数配置：见 Control/robot_config.h
  */
 
 #include <firmament.h>
